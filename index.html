@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aplikasi Gym</title>
+<meta name="claude:search" content="Aplikasi gym dengan menu Profil, Jadwal, Catatan, dan Timer istirahat. Pengguna mengisi nama, usia, foto profil, jadwal latihan mingguan, serta catatan beban, set, dan repetisi, yang tersimpan otomatis di perangkat.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edf0;--card:#fff;--ink:#17222d;--muted:#566573;--line:#8796a3;--accent:#1d5fd1;--err:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121a22;--card:#1c2732;--ink:#eef3f7;--muted:#a7b6c3;--line:#66798a;--accent:#7fadff;--err:#ff9d96}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121a22;--card:#1c2732;--ink:#eef3f7;--muted:#a7b6c3;--line:#66798a;--accent:#7fadff;--err:#ff9d96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:28px 20px}
+h1{font:700 40px/1 "Barlow Condensed",Impact,sans-serif;margin:0 0 24px}
+.plate{width:128px;height:128px;margin:0 auto 24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:inset 0 0 0 10px var(--ink),inset 0 0 0 13px var(--muted);font:700 52px "Barlow Condensed",Impact,sans-serif}
+.plate{overflow:hidden;position:relative}
+.plate img{position:absolute;inset:13px;width:102px;height:102px;border-radius:50%;object-fit:cover}
+.foto{display:flex;justify-content:center;gap:10px;margin:-8px 0 20px}
+.foto label,.foto button{margin:0;font:600 16px Barlow,system-ui,sans-serif;color:var(--accent);background:var(--card);border:2px solid var(--accent);border-radius:8px;padding:8px 14px;cursor:pointer}
+.foto [hidden]{display:none}
+#file{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}
+#file:focus-visible+label{outline:3px solid var(--accent);outline-offset:2px}
+nav{display:flex;gap:8px;margin-bottom:24px}
+nav a{flex:1;text-align:center;padding:10px;border-radius:8px;border:2px solid var(--accent);color:var(--accent);font-weight:600;text-decoration:none}
+nav a[aria-current]{background:var(--accent);color:var(--bg)}
+.hari.kini{color:var(--accent)}
+.btn{font:600 16px Barlow,system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:2px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+#tambah{width:100%;background:var(--accent);color:var(--bg)}
+#jam{font:700 88px/1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums;text-align:center;margin:0 0 16px}
+#mulai{width:100%;background:var(--accent);color:var(--bg)}
+nav a{font-size:15px}
+.item{margin-top:12px}
+.item p{margin:0 0 10px;white-space:pre-line;overflow-wrap:anywhere}
+.box{background:var(--card);border-radius:14px;padding:20px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:18px;padding:12px;margin-bottom:18px;border:2px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#status{margin:0;min-height:1.5em;color:var(--muted)}
+#status.err{color:var(--err)}
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="#profil">Profil</a><a href="#jadwal">Jadwal</a><a href="#catatan">Catatan</a><a href="#timer">Timer</a></nav>
+  <section id="v-profil">
+  <h1>Ubah profil</h1>
+  <div class="plate" id="plate" aria-hidden="true">?</div>
+  <div class="foto">
+    <input type="file" id="file" accept="image/*">
+    <label for="file">Ganti foto</label>
+    <button type="button" id="hapus" hidden>Hapus foto</button>
+  </div>
+  <div class="box">
+    <label for="nama">Nama</label>
+    <input id="nama" autocomplete="name" maxlength="40" placeholder="Nama kamu">
+    <label for="usia">Usia (tahun)</label>
+    <input id="usia" inputmode="numeric" maxlength="3" placeholder="Contoh: 25">
+    <p id="status" role="status">Perubahan tersimpan otomatis.</p>
+  </div>
+  </section>
+  <section id="v-jadwal" hidden>
+    <h1>Jadwal mingguan</h1>
+    <div class="box">
+      <div id="hari"></div>
+      <p id="status2" role="status">Perubahan tersimpan otomatis.</p>
+    </div>
+  </section>
+  <section id="v-catatan" hidden>
+    <h1>Catatan latihan</h1>
+    <div class="box">
+      <label for="gerak">Nama gerakan</label><input id="gerak" maxlength="60" autocomplete="off">
+      <label for="beban">Beban (kg)</label><input id="beban" type="number" inputmode="decimal" min="0" step="any">
+      <label for="set">Set</label><input id="set" type="number" inputmode="numeric" min="1">
+      <label for="rep">Repetisi</label><input id="rep" type="number" inputmode="numeric" min="1">
+      <button type="button" class="btn" id="tambah">Simpan latihan</button>
+      <p id="status3" role="status"></p>
+    </div>
+    <div id="riwayat"></div>
+  </section>
+  <section id="v-timer" hidden>
+    <h1>Timer istirahat</h1>
+    <div class="box">
+      <p id="jam">01:00</p>
+      <label for="detik">Lama istirahat (detik)</label>
+      <input id="detik" type="number" inputmode="numeric" min="1" max="3600" value="60">
+      <button type="button" class="btn" id="mulai">Mulai</button>
+      <p id="status4" role="status"></p>
+    </div>
+  </section>
+</main>
+<script>
+(()=>{
+let data={};
+try{data=JSON.parse(localStorage.getItem('gym_jadwal'))||{}}catch(e){}
+const kini=(new Date().getDay()+6)%7,st=document.getElementById('status2');
+['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].forEach((h,i)=>{
+  const l=document.createElement('label'),n=document.createElement('input');
+  l.className='hari'+(i===kini?' kini':'');l.htmlFor=n.id='h'+i;
+  l.textContent=h+(i===kini?' (hari ini)':'');
+  n.autocomplete='off';n.maxLength=60;n.placeholder='Isi latihan atau istirahat';n.value=data[i]||'';
+  n.addEventListener('input',()=>{
+    data[i]=n.value;
+    try{localStorage.setItem('gym_jadwal',JSON.stringify(data));st.textContent='Tersimpan ✓';st.className=''}
+    catch(e){st.textContent='Gagal menyimpan. Penyimpanan browser tidak tersedia.';st.className='err'}
+  });
+  document.getElementById('hari').append(l,n);
+});
+function tampil(){
+  const v=['#jadwal','#catatan','#timer'].includes(location.hash)?location.hash.slice(1):'profil';
+  for(const x of ['profil','jadwal','catatan','timer'])document.getElementById('v-'+x).hidden=x!==v;
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange',tampil);tampil();
+})();
+</script>
+<script>
+const KEY='gym_profil';
+const nama=document.getElementById('nama'),usia=document.getElementById('usia'),
+status=document.getElementById('status'),plate=document.getElementById('plate');
+let timer,saved={nama:'',usia:''};
+try{Object.assign(saved,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+nama.value=saved.nama;usia.value=saved.usia;
+const file=document.getElementById('file'),hapus=document.getElementById('hapus');
+function inisial(){
+  hapus.hidden=!saved.foto;
+  if(saved.foto){const img=new Image();img.alt='';img.src=saved.foto;plate.replaceChildren(img)}
+  else plate.textContent=(nama.value.trim()[0]||'?').toUpperCase();
+}
+file.addEventListener('change',()=>{
+  const f=file.files[0];file.value='';
+  if(!f)return;
+  const gagal=()=>say('Foto tidak bisa dibuka. Coba pilih file JPG atau PNG.',true);
+  const r=new FileReader();
+  r.onerror=gagal;
+  r.onload=()=>{
+    const img=new Image();
+    img.onerror=gagal;
+    img.onload=()=>{
+      const s=Math.min(img.width,img.height),c=document.createElement('canvas');
+      c.width=c.height=256;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);
+      x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);
+      saved.foto=c.toDataURL('image/jpeg',.85);
+      inisial();simpan();
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+hapus.addEventListener('click',()=>{delete saved.foto;inisial();simpan()});
+function say(t,err){status.textContent=t;status.className=err?'err':''}
+function simpan(){
+  clearTimeout(timer);timer=null;
+  const u=usia.value;
+  const ok=u===''||(Number(u)>=1&&Number(u)<=120);
+  saved.nama=nama.value.trim();
+  if(ok)saved.usia=u;
+  try{
+    localStorage.setItem(KEY,JSON.stringify(saved));
+    say(ok?'Tersimpan ✓':'Isi usia antara 1 dan 120. Usia belum disimpan.',!ok);
+  }catch(e){say('Gagal menyimpan. Penyimpanan browser tidak tersedia.',true)}
+}
+function ubah(){
+  usia.value=usia.value.replace(/\D/g,'');
+  inisial();say('Menyimpan…');
+  clearTimeout(timer);timer=setTimeout(simpan,600);
+}
+nama.addEventListener('input',ubah);
+usia.addEventListener('input',ubah);
+addEventListener('pagehide',()=>{if(timer)simpan()});
+inisial();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let list=[];
+try{list=JSON.parse(localStorage.getItem('gym_catatan'))||[]}catch(e){}
+function pesan(t,err){$('status3').textContent=t;$('status3').className=err?'err':''}
+function simpan(){try{localStorage.setItem('gym_catatan',JSON.stringify(list));return true}catch(e){return false}}
+function gambar(){
+  $('riwayat').replaceChildren(...(list.length?list.map((x,i)=>{
+    const d=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button');
+    d.className='box item';
+    p.textContent=x.g+'\n'+x.b+' kg, '+x.s+' set × '+x.r+' repetisi\n'+x.t;
+    b.type='button';b.className='btn';b.textContent='Hapus';
+    b.onclick=()=>{
+      if(b.textContent==='Hapus'){b.textContent='Yakin hapus?';return}
+      list.splice(i,1);const ok=simpan();gambar();pesan(ok?'Catatan dihapus.':'Gagal menyimpan.',!ok);
+    };
+    d.append(p,b);return d;
+  }):[Object.assign(document.createElement('p'),{textContent:'Belum ada catatan. Simpan latihan pertamamu.'})]));
+}
+$('tambah').onclick=()=>{
+  const g=$('gerak').value.trim(),b=Number($('beban').value),s=Number($('set').value),r=Number($('rep').value);
+  if(!g||b<0||!Number.isInteger(s)||s<1||!Number.isInteger(r)||r<1){pesan('Isi nama gerakan, set, dan repetisi dengan angka bulat minimal 1.',true);return}
+  list.unshift({g,b,s,r,t:new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})});
+  const ok=simpan();gambar();pesan(ok?'Latihan tersimpan ✓':'Gagal menyimpan. Penyimpanan browser tidak tersedia.',!ok);
+};
+gambar();
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let id=null,akhir=0,audio;
+const tulis=s=>$('jam').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const lama=()=>Math.min(3600,Math.max(0,Math.floor(Number($('detik').value))||0));
+function henti(t){clearInterval(id);id=null;$('mulai').textContent='Mulai';$('status4').textContent=t}
+function cek(){
+  const s=Math.max(0,Math.ceil((akhir-Date.now())/1000));tulis(s);
+  if(s)return;
+  henti('Istirahat selesai. Lanjut set berikutnya!');
+  try{navigator.vibrate([300,150,300])}catch(e){}
+  try{const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.8)}catch(e){}
+}
+$('mulai').onclick=()=>{
+  if(id){henti('Timer dihentikan.');tulis(lama());return}
+  const s=lama();
+  if(!s){$('status4').textContent='Isi lama istirahat minimal 1 detik.';return}
+  try{audio=audio||new AudioContext();audio.resume()}catch(e){}
+  akhir=Date.now()+s*1000;tulis(s);id=setInterval(cek,250);
+  $('mulai').textContent='Berhenti';$('status4').textContent='';
+};
+$('detik').oninput=()=>{if(!id)tulis(lama())};
+})();
+</script>
+</body>
+</html>
